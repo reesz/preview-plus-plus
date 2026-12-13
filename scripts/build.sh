@@ -22,6 +22,13 @@ cp "$ROOT/Resources/Host-Info.plist" "$STAGED_APP/Contents/Info.plist"
 cp "$ROOT/Resources/Preview-Info.plist" "$PREVIEW/Contents/Info.plist"
 cp "$ROOT/Resources/Thumbnail-Info.plist" "$THUMBNAIL/Contents/Info.plist"
 
+# Compile the layered icon and merge Apple's generated icon metadata.
+xcrun actool "$ROOT/Resources/Peek.icon" --app-icon Peek \
+    --platform macosx --target-device mac --minimum-deployment-target "$MIN_MACOS" \
+    --compile "$STAGED_APP/Contents/Resources" \
+    --output-partial-info-plist "$STAGING/Icon.plist" --output-format human-readable-text
+/usr/libexec/PlistBuddy -c "Merge '$STAGING/Icon.plist'" "$STAGED_APP/Contents/Info.plist"
+
 TEXT=("$ROOT"/Sources/Text/*.swift)
 TEXT_PREVIEW_BINARIES=()
 TEXT_THUMBNAIL_BINARIES=()

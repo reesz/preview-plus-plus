@@ -11,9 +11,13 @@ One companion app for Finder thumbnails and Space-bar Quick Look previews on mac
 
 ## Build and install
 
-Use a Mac with Xcode or Apple command-line tools. Run `./scripts/build.sh` to create the locally signed `build/macos-ext-previews.app`. No package downloads are needed. For a universal build use `ARCHS="arm64 x86_64" ./scripts/build.sh`.
+Use a Mac with Xcode 26 or newer selected as the developer directory. Run `./scripts/build.sh` to create the locally signed `build/macos-ext-previews.app`. No package downloads are needed. For a universal build use `ARCHS="arm64 x86_64" ./scripts/build.sh`.
 
 Run `./scripts/install.sh --no-build` to copy the app to ~/Applications and register its eight extensions. Run `./scripts/install.sh` to rebuild and install in one step. The installer leaves earlier standalone viewers in place. If another provider handles the same file type, macOS may choose it instead.
+
+## App icon
+
+Open `Resources/Peek.icon` in Apple's Icon Composer to edit the original stacked cards and eye. The Mac build compiles this document into the app's asset catalog and a legacy ICNS. The same source supports iOS and iPadOS. Add it to the desired Xcode target and set **App Icon** to `Peek`. The default, dark and monochrome variants share geometry. The system applies the user's chosen tint to the monochrome layers.
 
 ## Choose previews
 
