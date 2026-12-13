@@ -17,7 +17,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>6</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSExtension</key>
@@ -32,6 +32,7 @@
 			<array>
 				<string>local.threemf.document</string>
 				<string>org.3mf.3mf</string>
+				<string>com.bambulab.3mf</string>
 				<string>dyn.ah62d4rv4ge8xg5pg</string>
 			</array>
 			<key>QLThumbnailMinimumDimension</key>
