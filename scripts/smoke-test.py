@@ -9,7 +9,7 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
-HOST = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/macos-ext-previews.app/Contents/MacOS/MacPreviews"
+HOST = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/Preview++.app/Contents/MacOS/Preview++"
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
 PRODUCTION = "http://schemas.microsoft.com/3dmanufacturing/production/2015/06"
 

@@ -58,7 +58,7 @@ if arguments.count >= 3 && arguments[1].hasPrefix("--") {
         }
         exit(0)
     } catch {
-        fputs("3MF Preview: \(error.localizedDescription)\n", stderr)
+        fputs("Preview++: \(error.localizedDescription)\n", stderr)
         exit(1)
     }
 }
@@ -68,11 +68,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         let appItem = NSMenuItem(); let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About macOS Previews", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "About Preview++", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         let settings = appMenu.addItem(withTitle: "Preview Settings…", action: #selector(showWelcome), keyEquivalent: ",")
         settings.target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit macOS Previews", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit Preview++", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu; menu.addItem(appItem)
         let fileItem = NSMenuItem(); let fileMenu = NSMenu(title: "File")
         let openItem = fileMenu.addItem(withTitle: "Open…", action: #selector(openFile(_:)), keyEquivalent: "o")
@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             update()
             return
         }
-        let window = makeWindow(title: "macOS Previews", size: NSSize(width: 520, height: 440))
+        let window = makeWindow(title: "Preview++", size: NSSize(width: 520, height: 440))
         settingsWindow = window
         window.styleMask.remove(.resizable)
         let title = NSTextField(labelWithString: "Finder previews")

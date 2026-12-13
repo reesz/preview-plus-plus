@@ -1,4 +1,4 @@
-# macos-ext-previews
+# Preview++
 
 One companion app for Finder thumbnails and Space-bar Quick Look previews on macOS 13 or later. Each format has its own pair of sandboxed extensions.
 
@@ -11,9 +11,9 @@ One companion app for Finder thumbnails and Space-bar Quick Look previews on mac
 
 ## Build and install
 
-Use a Mac with Xcode 26 or newer selected as the developer directory. Run `./scripts/build.sh` to create the locally signed `build/macos-ext-previews.app`. No package downloads are needed. For a universal build use `ARCHS="arm64 x86_64" ./scripts/build.sh`.
+Use a Mac with Xcode 26 or newer selected as the developer directory. Run `./scripts/build.sh` to create the locally signed `build/Preview++.app`. No package downloads are needed. For a universal build use `ARCHS="arm64 x86_64" ./scripts/build.sh`.
 
-Run `./scripts/install.sh --no-build` to copy the app to ~/Applications and register its eight extensions. Run `./scripts/install.sh` to rebuild and install in one step. The installer leaves earlier standalone viewers in place. If another provider handles the same file type, macOS may choose it instead.
+Run `./scripts/install.sh --no-build` to copy the app to ~/Applications and register its eight extensions. Run `./scripts/install.sh` to rebuild and install in one step. The installer replaces the previous `macos-ext-previews.app` and leaves standalone viewers in place. If another provider handles the same file type, macOS may choose it instead.
 
 ## App icon
 
@@ -21,7 +21,7 @@ Open `Resources/Peek.icon` in Apple's Icon Composer to edit the original stacked
 
 ## Choose previews
 
-Open **macOS Previews** and select **Preview Settings** (⌘,). Each checkbox controls both the Quick Look preview and the Finder thumbnail for that format. All four formats start enabled. The installer preserves existing opt-outs and remembers which formats it already initialized. A dash means only one of the two extensions is enabled.
+Open **Preview++** and select **Preview Settings** (⌘,). Each checkbox controls both the Quick Look preview and the Finder thumbnail for that format. All four formats start enabled. The installer preserves existing opt-outs and remembers which formats it already initialized. A dash means only one of the two extensions is enabled.
 
 Changes use the current user's macOS PlugInKit settings. The app reads back each change and tries to restore the previous settings if one fails. You can also check **System Settings → General → Login Items & Extensions → Quick Look**. Finder can retain cached thumbnails. On macOS 26, JSON thumbnails may still use the built-in plain-text renderer even when Space opens the custom preview. Make sure **Show icon preview** is enabled in Finder's View Options.
 
@@ -49,4 +49,4 @@ build/check
 
 The optional `python3 scripts/smoke-test.py` runs the built host on three temporary 3MF packages. For a manual integration check, install the app, try all four file types in Finder, then disable one format and check the other still works. Reinstall and confirm the disabled format stays off.
 
-To remove the app, move ~/Applications/macos-ext-previews.app to the Trash.
+To remove the app, move ~/Applications/Preview++.app to the Trash.

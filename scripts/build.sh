@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="$ROOT/build"
-APP="$BUILD_DIR/macos-ext-previews.app"
+APP="$BUILD_DIR/Preview++.app"
 SDK="$(xcrun --sdk macosx --show-sdk-path)"
 MIN_MACOS=13.0
 SIGN_IDENTITY="${CODE_SIGN_IDENTITY:--}"
@@ -12,7 +12,7 @@ read -r -a ARCHITECTURES <<< "${ARCHS:-$(uname -m)}"
 mkdir -p "$BUILD_DIR"
 STAGING="$(mktemp -d "$BUILD_DIR/staging.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
-STAGED_APP="$STAGING/macos-ext-previews.app"
+STAGED_APP="$STAGING/Preview++.app"
 PREVIEW="$STAGED_APP/Contents/PlugIns/PreviewExtension.appex"
 THUMBNAIL="$STAGED_APP/Contents/PlugIns/ThumbnailExtension.appex"
 mkdir -p "$STAGED_APP/Contents/MacOS" "$STAGED_APP/Contents/Resources" \
@@ -63,10 +63,10 @@ for architecture in "${ARCHITECTURES[@]}"; do
         -framework SceneKit
         -larchive)
 
-    xcrun swiftc "${FLAGS[@]}" "${MODEL_FLAGS[@]}" -module-name MacPreviews \
+    xcrun swiftc "${FLAGS[@]}" "${MODEL_FLAGS[@]}" -module-name PreviewPlusPlus \
         "${SHARED[@]}" "$ROOT/Sources/PreviewExtension/PreviewViewController.swift" \
         "${TEXT[@]}" "$ROOT/Sources/CodePreview.swift" "$ROOT/Sources/Drawing.swift" "$ROOT/Sources/DrawingPreview.swift" "$ROOT"/Sources/App/*.swift "$OBJECTS/ArchiveBridge.o" \
-        -o "$OBJECTS/MacPreviews"
+        -o "$OBJECTS/PreviewPlusPlus"
 
     # App extensions are executables entered through Foundation, without a Swift main.
     EXTENSION_FLAGS=(-parse-as-library -application-extension -emit-executable
@@ -92,12 +92,12 @@ for architecture in "${ARCHITECTURES[@]}"; do
     done
     DRAWING_PREVIEW_BINARIES+=("$OBJECTS/DrawingPreview")
     DRAWING_THUMBNAIL_BINARIES+=("$OBJECTS/DrawingThumbnail")
-    HOST_BINARIES+=("$OBJECTS/MacPreviews")
+    HOST_BINARIES+=("$OBJECTS/PreviewPlusPlus")
     PREVIEW_BINARIES+=("$OBJECTS/PreviewExtension")
     THUMBNAIL_BINARIES+=("$OBJECTS/ThumbnailExtension")
 done
 
-xcrun lipo -create "${HOST_BINARIES[@]}" -output "$STAGED_APP/Contents/MacOS/MacPreviews"
+xcrun lipo -create "${HOST_BINARIES[@]}" -output "$STAGED_APP/Contents/MacOS/Preview++"
 xcrun lipo -create "${PREVIEW_BINARIES[@]}" -output "$PREVIEW/Contents/MacOS/PreviewExtension"
 xcrun lipo -create "${THUMBNAIL_BINARIES[@]}" -output "$THUMBNAIL/Contents/MacOS/ThumbnailExtension"
 

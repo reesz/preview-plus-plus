@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SOURCE="$ROOT/build/macos-ext-previews.app"
-DESTINATION="$HOME/Applications/macos-ext-previews.app"
+SOURCE="$ROOT/build/Preview++.app"
+DESTINATION="$HOME/Applications/Preview++.app"
 
 case "${1:-}" in
     "") "$ROOT/scripts/build.sh" ;;
@@ -16,22 +16,27 @@ if [[ ! -d "$SOURCE" ]]; then
 fi
 codesign --verify --deep --strict "$SOURCE"
 mkdir -p "$HOME/Applications"
-STAGING="$(mktemp -d "$HOME/Applications/.macos-ext-previews-install.XXXXXX")"
+STAGING="$(mktemp -d "$HOME/Applications/.preview-plus-plus-install.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
-ditto "$SOURCE" "$STAGING/macos-ext-previews.app"
-codesign --verify --deep --strict "$STAGING/macos-ext-previews.app"
+ditto "$SOURCE" "$STAGING/Preview++.app"
+codesign --verify --deep --strict "$STAGING/Preview++.app"
 
-if [[ -e "$DESTINATION" ]]; then
-    INSTALLED_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$DESTINATION/Contents/Info.plist" 2>/dev/null || true)"
+# Migrate the original bundle on the first install under the new name.
+PREVIOUS="$DESTINATION"
+if [[ ! -e "$DESTINATION" && ! -L "$DESTINATION" ]]; then
+    PREVIOUS="$HOME/Applications/macos-ext-previews.app"
+fi
+if [[ -e "$PREVIOUS" || -L "$PREVIOUS" ]]; then
+    INSTALLED_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PREVIOUS/Contents/Info.plist" 2>/dev/null || true)"
     if [[ "$INSTALLED_ID" != local.macos-ext-previews ]]; then
-        echo "A different app already exists at: $DESTINATION" >&2
+        echo "A different app already exists at: $PREVIOUS" >&2
         exit 1
     fi
-    mv "$DESTINATION" "$STAGING/Previous.app"
+    mv "$PREVIOUS" "$STAGING/Previous.app"
 fi
-if ! mv "$STAGING/macos-ext-previews.app" "$DESTINATION"; then
+if ! mv "$STAGING/Preview++.app" "$DESTINATION"; then
     if [[ -d "$STAGING/Previous.app" ]]; then
-        mv "$STAGING/Previous.app" "$DESTINATION"
+        mv "$STAGING/Previous.app" "$PREVIOUS"
     fi
     exit 1
 fi
@@ -53,6 +58,6 @@ for bundle in "$DESTINATION"/Contents/PlugIns/*.appex; do
         sleep 0.5
     done
 done
-"$DESTINATION/Contents/MacOS/MacPreviews" --initialize-extensions
+"$DESTINATION/Contents/MacOS/Preview++" --initialize-extensions
 echo "Installed: $DESTINATION"
-echo "Open macos-ext-previews to adjust Finder previews."
+echo "Open Preview++ to adjust Finder previews."

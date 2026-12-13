@@ -5,11 +5,11 @@
 	<key>CFBundleIdentifier</key>
 	<string>local.macos-ext-previews</string>
 	<key>CFBundleExecutable</key>
-	<string>MacPreviews</string>
+	<string>Preview++</string>
 	<key>CFBundleName</key>
-	<string>macos-ext-previews</string>
+	<string>Preview++</string>
 	<key>CFBundleDisplayName</key>
-	<string>macOS Previews</string>
+	<string>Preview++</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -17,7 +17,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
-	<string>7</string>
+	<string>8</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSPrincipalClass</key>
