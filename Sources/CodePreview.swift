@@ -1,7 +1,7 @@
 import AppKit
 import QuickLookUI
 
-private final class YAMLView: NSView {
+private final class CodeView: NSView {
     weak var search: NSSearchField?
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
@@ -14,13 +14,14 @@ private final class YAMLView: NSView {
     }
 }
 
-@objc(YAMLPreviewViewController)
-final class YAMLPreviewViewController: NSViewController, QLPreviewingController,
+@objc(CodePreviewViewController)
+final class CodePreviewViewController: NSViewController, QLPreviewingController,
                                        NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
     private let table = NSTableView()
     private let search = NSSearchField()
+    private let mode = NSButton(title: "Raw", target: nil, action: nil)
     private let count = NSTextField(labelWithString: "")
-    private var document: YAMLDocument?
+    private var document: CodeDocument?
     private var visible = [Int]()
     private var folded = Set<Int>()
     private var hits = [Int]()
@@ -30,7 +31,7 @@ final class YAMLPreviewViewController: NSViewController, QLPreviewingController,
 
     override func loadView() {
         preferredContentSize = NSSize(width: 840, height: 600)
-        let container = YAMLView(frame: NSRect(origin: .zero, size: preferredContentSize))
+        let container = CodeView(frame: NSRect(origin: .zero, size: preferredContentSize))
         view = container
         container.search = search
         search.placeholderString = "Find in YAML  ⌘F"
@@ -45,7 +46,10 @@ final class YAMLPreviewViewController: NSViewController, QLPreviewingController,
         previous.toolTip = "Previous matching line"
         next.toolTip = "Next matching line"
         let expand = NSButton(title: "Expand all", target: self, action: #selector(expandAll))
-        let bar = NSStackView(views: [expand, NSView(), count, search, previous, next])
+        mode.isHidden = true
+        mode.target = self
+        mode.action = #selector(toggleJSONFormatting)
+        let bar = NSStackView(views: [expand, mode, NSView(), count, search, previous, next])
         bar.spacing = 6
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
@@ -81,15 +85,34 @@ final class YAMLPreviewViewController: NSViewController, QLPreviewingController,
     }
 
     func preparePreviewOfFile(at url: URL, completionHandler handler: @escaping (Error?) -> Void) {
+        load(url, pretty: true, handler: handler)
+    }
+
+    @objc private func toggleJSONFormatting() {
+        guard let document else { return }
+        load(nil, pretty: !document.formatted) { _ in self.mode.isEnabled = true }
+    }
+
+    private func load(_ url: URL?, pretty: Bool, handler: @escaping (Error?) -> Void) {
         _ = view
+        mode.isEnabled = false
         let id = UUID()
         request = id
+        let original = document?.original
         DispatchQueue.global(qos: .userInitiated).async {
-            let loaded = Result { try YAMLDocument(url: url) }
+            let loaded = Result {
+                if let url { return try CodeDocument(url: url, pretty: pretty) }
+                guard let original else { throw CocoaError(.fileReadUnknown) }
+                return try CodeDocument(source: original, isJSON: true, pretty: pretty)
+            }
             DispatchQueue.main.async {
                 guard self.request == id else { handler(CocoaError(.userCancelled)); return }
                 do {
                     let doc = try loaded.get()
+                    self.mode.isHidden = !doc.isJSON || (pretty && !doc.formatted)
+                    self.mode.isEnabled = true
+                    self.mode.title = doc.formatted ? "Raw" : "Format"
+                    self.search.placeholderString = doc.isJSON ? "Find in JSON  ⌘F" : "Find in YAML  ⌘F"
                     self.document = doc
                     self.folded.removeAll()
                     self.search.stringValue = ""
@@ -121,9 +144,10 @@ final class YAMLPreviewViewController: NSViewController, QLPreviewingController,
             button.isEnabled = canFold
             return button
         }
-        let text = YAMLStyle.style(doc.lines[index], font: font)
+        let text = CodeStyle.style(doc.lines[index], font: font, json: doc.isJSON)
         if folded.contains(index) {
-            text.append(NSAttributedString(string: "  …", attributes: [.foregroundColor: NSColor.secondaryLabelColor]))
+            let suffix = doc.formatted ? String(doc.lines[doc.sections[index]! - 1].drop(while: { $0 == " " })) : ""
+            text.append(NSAttributedString(string: " … " + suffix, attributes: [.foregroundColor: NSColor.secondaryLabelColor]))
         }
         if !search.stringValue.isEmpty {
             let span = (text.string as NSString).range(of: search.stringValue, options: .caseInsensitive)

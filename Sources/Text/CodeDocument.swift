@@ -1,11 +1,16 @@
 import Foundation
 
-struct YAMLDocument {
+struct CodeDocument {
+    let original: String
+    let isJSON: Bool
+    let formatted: Bool
     let lines: [String]
     // A start line maps to the first line after its indented children.
     let sections: [Int: Int]
 
-    init(url: URL) throws {
+    init(url: URL, pretty: Bool = true) throws {
+        let isJSON = url.pathExtension.lowercased() == "json" ||
+            Bundle.main.bundleIdentifier?.hasPrefix("local.macos-ext-previews.json.") == true
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         let limit = 4 * 1024 * 1024
@@ -16,9 +21,23 @@ struct YAMLDocument {
             throw CocoaError(.fileReadInapplicableStringEncoding)
         }
         if source.first == "\u{feff}" { source.removeFirst() }
+        try self.init(source: source, isJSON: isJSON, pretty: pretty)
+    }
+
+    init(source: String, isJSON: Bool, pretty: Bool) throws {
+        self.original = source
+        self.isJSON = isJSON
+        if isJSON, pretty, let layout = JSONLayout.format(source) {
+            lines = layout.lines
+            sections = layout.sections
+            formatted = true
+            return
+        }
+        formatted = false
         let rows = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         guard rows.count <= 100_000 else { throw CocoaError(.fileReadTooLarge) }
         lines = rows.map(String.init)
+        if isJSON { sections = [:]; return }
         var stack: [(index: Int, indent: Int)] = []
         var ranges: [Int: Int] = [:]
         var previous: (index: Int, indent: Int)?

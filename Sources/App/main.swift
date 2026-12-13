@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             update()
             return
         }
-        let window = makeWindow(title: "macOS Previews", size: NSSize(width: 520, height: 320))
+        let window = makeWindow(title: "macOS Previews", size: NSSize(width: 520, height: 440))
         settingsWindow = window
         window.styleMask.remove(.resizable)
         let title = NSTextField(labelWithString: "Finder previews")
@@ -117,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stack.alignment = .leading
         stack.spacing = 12
         for (index, format) in PreviewFormat.allCases.enumerated() {
-            let toggle = NSButton(checkboxWithTitle: format == .model ? "3MF" : "YAML / YML",
+            let toggle = NSButton(checkboxWithTitle: format.title,
                                   target: self, action: #selector(change(_:)))
             toggle.tag = index
             toggle.font = .systemFont(ofSize: 14, weight: .semibold)
@@ -177,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         button.state = off == 0 ? .on : off == 2 ? .off : .mixed
                         button.isEnabled = true
                         label.stringValue = off == 1 ? "Only one extension enabled" :
-                            (off == 2 ? "Off in Finder" : (format == .model ? "3D preview and thumbnail" : "Highlighted text and thumbnail"))
+                            (off == 2 ? "Off in Finder" : format.summary)
                         label.toolTip = nil
                     case .failure(let error):
                         button.state = .off
@@ -206,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func openFile(_ sender: Any?) {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [UTType(filenameExtension: "3mf") ?? .data, .yaml]
+        panel.allowedContentTypes = [UTType(filenameExtension: "3mf") ?? .data, .yaml, .json, UTType(filenameExtension: "excalidraw") ?? .data]
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url { open(url) }
     }
@@ -217,8 +217,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func open(_ url: URL) {
-        let controller: NSViewController & QLPreviewingController = ["yaml", "yml"].contains(url.pathExtension.lowercased())
-            ? YAMLPreviewViewController() : PreviewViewController()
+        let controller: NSViewController & QLPreviewingController
+        switch url.pathExtension.lowercased() {
+        case "yaml", "yml", "json": controller = CodePreviewViewController()
+        case "excalidraw": controller = DrawingPreviewViewController()
+        default: controller = PreviewViewController()
+        }
         let window = makeWindow(title: url.lastPathComponent, size: NSSize(width: 900, height: 700))
         window.contentViewController = controller
         window.makeKeyAndOrderFront(nil)

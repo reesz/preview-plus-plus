@@ -1,7 +1,21 @@
 import Foundation
 
 enum PreviewFormat: String, CaseIterable {
-    case model = "3mf", yaml = "yaml"
+    case model = "3mf", yaml = "yaml", json = "json", drawing = "excalidraw"
+    var title: String {
+        switch self {
+        case .yaml: return "YAML / YML"
+        case .drawing: return "Excalidraw"
+        default: return rawValue.uppercased()
+        }
+    }
+    var summary: String {
+        switch self {
+        case .model: return "3D preview and thumbnail"
+        case .drawing: return "Zoomable drawing and thumbnail"
+        default: return "Highlighted text and thumbnail"
+        }
+    }
     var identifiers: [String] {
         ["preview", "thumbnail"].map { "local.macos-ext-previews.\(rawValue).\($0)" }
     }

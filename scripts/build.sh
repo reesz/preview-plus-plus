@@ -22,10 +22,12 @@ cp "$ROOT/Resources/Host-Info.plist" "$STAGED_APP/Contents/Info.plist"
 cp "$ROOT/Resources/Preview-Info.plist" "$PREVIEW/Contents/Info.plist"
 cp "$ROOT/Resources/Thumbnail-Info.plist" "$THUMBNAIL/Contents/Info.plist"
 
-YAML=("$ROOT"/Sources/YAML/*.swift)
-YAML_PREVIEW_BINARIES=()
-YAML_THUMBNAIL_BINARIES=()
-for name in YAMLPreview YAMLThumbnail; do
+TEXT=("$ROOT"/Sources/Text/*.swift)
+TEXT_PREVIEW_BINARIES=()
+TEXT_THUMBNAIL_BINARIES=()
+DRAWING_PREVIEW_BINARIES=()
+DRAWING_THUMBNAIL_BINARIES=()
+for name in YAMLPreview YAMLThumbnail JSONPreview JSONThumbnail DrawingPreview DrawingThumbnail; do
     bundle="$STAGED_APP/Contents/PlugIns/$name.appex"
     mkdir -p "$bundle/Contents/MacOS"
     cp "$ROOT/Resources/$name-Info.plist" "$bundle/Contents/Info.plist"
@@ -56,7 +58,7 @@ for architecture in "${ARCHITECTURES[@]}"; do
 
     xcrun swiftc "${FLAGS[@]}" "${MODEL_FLAGS[@]}" -module-name MacPreviews \
         "${SHARED[@]}" "$ROOT/Sources/PreviewExtension/PreviewViewController.swift" \
-        "${YAML[@]}" "$ROOT/Sources/YAMLPreview.swift" "$ROOT"/Sources/App/*.swift "$OBJECTS/ArchiveBridge.o" \
+        "${TEXT[@]}" "$ROOT/Sources/CodePreview.swift" "$ROOT/Sources/Drawing.swift" "$ROOT/Sources/DrawingPreview.swift" "$ROOT"/Sources/App/*.swift "$OBJECTS/ArchiveBridge.o" \
         -o "$OBJECTS/MacPreviews"
 
     # App extensions are executables entered through Foundation, without a Swift main.
@@ -71,12 +73,18 @@ for architecture in "${ARCHITECTURES[@]}"; do
         "${SHARED[@]}" "$ROOT/Sources/ThumbnailExtension/ThumbnailProvider.swift" \
         "$OBJECTS/ArchiveBridge.o" -o "$OBJECTS/ThumbnailExtension"
 
-    for name in YAMLPreview YAMLThumbnail; do
+    for name in CodePreview CodeThumbnail; do
         xcrun swiftc "${FLAGS[@]}" "${EXTENSION_FLAGS[@]}" -module-name "$name" \
-            "${YAML[@]}" "$ROOT/Sources/$name.swift" -o "$OBJECTS/$name"
+            "${TEXT[@]}" "$ROOT/Sources/$name.swift" -o "$OBJECTS/$name"
     done
-    YAML_PREVIEW_BINARIES+=("$OBJECTS/YAMLPreview")
-    YAML_THUMBNAIL_BINARIES+=("$OBJECTS/YAMLThumbnail")
+    TEXT_PREVIEW_BINARIES+=("$OBJECTS/CodePreview")
+    TEXT_THUMBNAIL_BINARIES+=("$OBJECTS/CodeThumbnail")
+    for name in DrawingPreview DrawingThumbnail; do
+        xcrun swiftc "${FLAGS[@]}" "${EXTENSION_FLAGS[@]}" -module-name "$name" \
+            "$ROOT/Sources/Drawing.swift" "$ROOT/Sources/$name.swift" -o "$OBJECTS/$name"
+    done
+    DRAWING_PREVIEW_BINARIES+=("$OBJECTS/DrawingPreview")
+    DRAWING_THUMBNAIL_BINARIES+=("$OBJECTS/DrawingThumbnail")
     HOST_BINARIES+=("$OBJECTS/MacPreviews")
     PREVIEW_BINARIES+=("$OBJECTS/PreviewExtension")
     THUMBNAIL_BINARIES+=("$OBJECTS/ThumbnailExtension")
@@ -86,8 +94,20 @@ xcrun lipo -create "${HOST_BINARIES[@]}" -output "$STAGED_APP/Contents/MacOS/Mac
 xcrun lipo -create "${PREVIEW_BINARIES[@]}" -output "$PREVIEW/Contents/MacOS/PreviewExtension"
 xcrun lipo -create "${THUMBNAIL_BINARIES[@]}" -output "$THUMBNAIL/Contents/MacOS/ThumbnailExtension"
 
-xcrun lipo -create "${YAML_PREVIEW_BINARIES[@]}" -output "$STAGED_APP/Contents/PlugIns/YAMLPreview.appex/Contents/MacOS/YAMLPreview"
-xcrun lipo -create "${YAML_THUMBNAIL_BINARIES[@]}" -output "$STAGED_APP/Contents/PlugIns/YAMLThumbnail.appex/Contents/MacOS/YAMLThumbnail"
+for format in YAML JSON; do
+    for kind in Preview Thumbnail; do
+        name="$format$kind"
+        if [[ "$kind" == Preview ]]; then
+            binaries=("${TEXT_PREVIEW_BINARIES[@]}")
+        else
+            binaries=("${TEXT_THUMBNAIL_BINARIES[@]}")
+        fi
+        xcrun lipo -create "${binaries[@]}" -output "$STAGED_APP/Contents/PlugIns/$name.appex/Contents/MacOS/$name"
+    done
+done
+
+xcrun lipo -create "${DRAWING_PREVIEW_BINARIES[@]}" -output "$STAGED_APP/Contents/PlugIns/DrawingPreview.appex/Contents/MacOS/DrawingPreview"
+xcrun lipo -create "${DRAWING_THUMBNAIL_BINARIES[@]}" -output "$STAGED_APP/Contents/PlugIns/DrawingThumbnail.appex/Contents/MacOS/DrawingThumbnail"
 
 # Sign nested code first. The default identity creates a local, ad-hoc build.
 for bundle in "$STAGED_APP"/Contents/PlugIns/*.appex; do

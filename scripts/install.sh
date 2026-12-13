@@ -39,7 +39,19 @@ fi
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 "$LSREGISTER" -f "$DESTINATION"
 for bundle in "$DESTINATION"/Contents/PlugIns/*.appex; do
-    pluginkit -a "$bundle"
+    identifier=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Contents/Info.plist")
+    # Launch Services may still be updating the old app at the same path.
+    for attempt in 1 2 3 4 5; do
+        pluginkit -a "$bundle"
+        if pluginkit -m -v -i "$identifier" | grep -Fq "$bundle"; then
+            break
+        fi
+        if [[ "$attempt" == 5 ]]; then
+            echo "Could not register $identifier" >&2
+            exit 1
+        fi
+        sleep 0.5
+    done
 done
 "$DESTINATION/Contents/MacOS/MacPreviews" --initialize-extensions
 echo "Installed: $DESTINATION"
